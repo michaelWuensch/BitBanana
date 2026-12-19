@@ -8,6 +8,7 @@ import android.widget.TextView;
 
 import app.michaelwuensch.bitbanana.R;
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfig;
+import app.michaelwuensch.bitbanana.backends.BackendTrustManager;
 import app.michaelwuensch.bitbanana.backends.CertificateInfoStore;
 
 public class ConnectionInfoDialog extends LinearLayout {
@@ -130,10 +131,13 @@ public class ConnectionInfoDialog extends LinearLayout {
         switch (mBackendConfig.getBackendType()) {
             case LND_GRPC:
             case CORE_LIGHTNING_GRPC:
+            case LND_HUB:
                 // Only hidden services are authenticated by Tor. For clearnet hosts the TLS certificate is what matters, even when using Tor.
                 if (mBackendConfig.getUseTor() && mBackendConfig.isTorHostAddress())
                     setSecurityTor();
-                else if (mBackendConfig.getVerifyCertificate())
+                else if (mBackendConfig.isCleartextHost())
+                    setSecurityClearnetPlainTextHTTP();
+                else if (!BackendTrustManager.isAnyCertificateTrusted(mBackendConfig))
                     if (mBackendConfig.getServerCert() != null)
                         setSecurityClearnetSSLVerifiedPinned();
                     else
@@ -143,14 +147,6 @@ public class ConnectionInfoDialog extends LinearLayout {
                 break;
             case NOSTR_WALLET_CONNECT:
                 setSecurityNWC();
-                break;
-            case LND_HUB:
-                if (mBackendConfig.getUseTor())
-                    setSecurityTor();
-                else if (mBackendConfig.getHost().contains("http:"))
-                    setSecurityClearnetPlainTextHTTP();
-                else
-                    setSecurityClearnetSSLVerified();
                 break;
         }
     }

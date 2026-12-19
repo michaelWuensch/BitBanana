@@ -1,6 +1,7 @@
 package app.michaelwuensch.bitbanana.backends.lndHub;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.google.gson.Gson;
 
@@ -9,20 +10,21 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
-import java.security.cert.Certificate;
-import java.security.cert.X509Certificate;
 import java.util.concurrent.TimeUnit;
 
+import app.michaelwuensch.bitbanana.backendConfigs.BackendConfig;
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfigsManager;
 import app.michaelwuensch.bitbanana.backends.BackendManager;
-import app.michaelwuensch.bitbanana.backends.CertificateInfoStore;
+import app.michaelwuensch.bitbanana.backends.BackendTrustManager;
+import app.michaelwuensch.bitbanana.backends.InterceptingSSLSocketFactory;
+import app.michaelwuensch.bitbanana.backends.lnd.connection.LndSSLSocketFactory;
 import app.michaelwuensch.bitbanana.backends.lndHub.models.LndHubAuthResponse;
-import app.michaelwuensch.bitbanana.connection.CaBlocklistTrustManager;
 import app.michaelwuensch.bitbanana.connection.CleartextInterceptor;
 import app.michaelwuensch.bitbanana.connection.tor.TorManager;
 import app.michaelwuensch.bitbanana.util.ApiUtil;
 import app.michaelwuensch.bitbanana.util.BBLog;
 import okhttp3.Authenticator;
+import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -45,9 +47,8 @@ public class LndHubHttpClient {
     }
 
     public void createHttpClient() {
-        // Base client that is used for authentication. It must use the same network path (e.g. Tor) as all other requests.
-        OkHttpClient.Builder baseBuilder = new OkHttpClient.Builder()
-                .sslSocketFactory(CaBlocklistTrustManager.getSystemSocketFactory(), CaBlocklistTrustManager.getSystemInstance())
+        // Base client that is used for authentication. It must use the same network path (e.g. Tor) and TLS settings as all other requests.
+        OkHttpClient.Builder baseBuilder = createTlsClientBuilder(BackendManager.getCurrentBackendConfig())
                 .addNetworkInterceptor(new CleartextInterceptor())
                 .connectTimeout(ApiUtil.getBackendTimeout(), TimeUnit.SECONDS);
 
@@ -62,9 +63,24 @@ public class LndHubHttpClient {
         mAuthHttpClient = baseBuilder.build();
         mHttpClient = mAuthHttpClient.newBuilder()
                 .addInterceptor(new AccessTokenInterceptor())
-                .addNetworkInterceptor(new CertificateCapturingInterceptor())
                 .authenticator(new TokenRefreshAuthenticator())
                 .build();
+    }
+
+    /**
+     * Returns a client builder that applies the certificate settings of the backend config.
+     */
+    @VisibleForTesting
+    static OkHttpClient.Builder createTlsClientBuilder(BackendConfig backendConfig) {
+        OkHttpClient.Builder builder = new OkHttpClient.Builder()
+                .sslSocketFactory(new InterceptingSSLSocketFactory(LndSSLSocketFactory.create(backendConfig)), BackendTrustManager.create(backendConfig));
+
+        if (BackendTrustManager.isAnyCertificateTrusted(backendConfig)) {
+            // This only applies to the host of the config. A redirect must not lead to an unverified connection to another host.
+            HttpUrl url = HttpUrl.parse(backendConfig.getHostWithOverride());
+            builder.hostnameVerifier((hostname, session) -> url != null && hostname.equalsIgnoreCase(url.host()));
+        }
+        return builder;
     }
 
     public void restartHttpClient() {
@@ -258,22 +274,6 @@ public class LndHubHttpClient {
                 BBLog.printStackTrace(e);
             }
             return null;
-        }
-    }
-
-    public class CertificateCapturingInterceptor implements Interceptor {
-
-        @Override
-        public Response intercept(Chain chain) throws IOException {
-            Response response = chain.proceed(chain.request());
-
-            if (response.handshake() != null && !response.handshake().peerCertificates().isEmpty()) {
-                Certificate cert = response.handshake().peerCertificates().get(0);
-                if (cert instanceof X509Certificate x509Cert) {
-                    CertificateInfoStore.setServerCertificate(x509Cert);
-                }
-            }
-            return response;
         }
     }
 }

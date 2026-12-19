@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfig;
 import app.michaelwuensch.bitbanana.backendConfigs.BaseConnectionParser;
 import app.michaelwuensch.bitbanana.util.BBLog;
+import app.michaelwuensch.bitbanana.util.RemoteConnectUtil;
 import app.michaelwuensch.bitbanana.util.UriUtil;
 
 /**
@@ -76,7 +77,8 @@ public class LndHubConnectStringParser extends BaseConnectionParser {
         backendConfig.setPassword(password);
         backendConfig.setLocation(BackendConfig.Location.REMOTE);
         backendConfig.setNetwork(BackendConfig.Network.UNKNOWN);
-        backendConfig.setUseTor(host.contains(".onion"));
+        backendConfig.setUseTor(RemoteConnectUtil.isTorHostAddress(host));
+        backendConfig.setVerifyCertificate(!RemoteConnectUtil.isTorHostAddress(host));
         setBackendConfig(backendConfig);
         return this;
     }

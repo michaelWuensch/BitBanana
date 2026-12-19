@@ -46,6 +46,7 @@ public class LandingActivity extends BaseAppCompatActivity {
                     migrateBackendConfigs();
                     migrateCertificateEncodingAndMacaroon();
                     migrateTorClearnetCertificateVerification();
+                    migrateLndHubCertificateSettings();
                     migrateBiometricsEnabledDefault();
                     enterWallet();
                 } else if (ver == 22) {
@@ -54,6 +55,7 @@ public class LandingActivity extends BaseAppCompatActivity {
                     migrateBackendConfigs();
                     migrateCertificateEncodingAndMacaroon();
                     migrateTorClearnetCertificateVerification();
+                    migrateLndHubCertificateSettings();
                     migrateBiometricsEnabledDefault();
                     enterWallet();
                 } else if (ver == 23) {
@@ -61,22 +63,29 @@ public class LandingActivity extends BaseAppCompatActivity {
                     migrateBackendConfigs();
                     migrateCertificateEncodingAndMacaroon();
                     migrateTorClearnetCertificateVerification();
+                    migrateLndHubCertificateSettings();
                     migrateBiometricsEnabledDefault();
                     enterWallet();
                 } else if (ver == 24) {
                     migrateBackendConfigs();
                     migrateCertificateEncodingAndMacaroon();
                     migrateTorClearnetCertificateVerification();
+                    migrateLndHubCertificateSettings();
                     migrateBiometricsEnabledDefault();
                     enterWallet();
                 } else if (ver == 25) {
                     migrateCertificateEncodingAndMacaroon();
                     migrateTorClearnetCertificateVerification();
+                    migrateLndHubCertificateSettings();
                     migrateBiometricsEnabledDefault();
                     enterWallet();
-                } else { // ver == 26
+                } else if (ver == 26) {
                     migrateTorClearnetCertificateVerification();
+                    migrateLndHubCertificateSettings();
                     migrateBiometricsEnabledDefault();
+                    enterWallet();
+                } else { // ver == 27
+                    migrateLndHubCertificateSettings();
                     enterWallet();
                 }
             } else {
@@ -152,6 +161,17 @@ public class LandingActivity extends BaseAppCompatActivity {
                 BackendConfigsManager.getInstance().apply();
             } catch (GeneralSecurityException | IOException e) {
                 BBLog.w(LOG_TAG, "Tor clearnet certificate verification migration failed");
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    private void migrateLndHubCertificateSettings() {
+        if (BackendConfigsManager.getInstance().resetCertificateSettingsOfLndHubConfigs()) {
+            try {
+                BackendConfigsManager.getInstance().apply();
+            } catch (GeneralSecurityException | IOException e) {
+                BBLog.w(LOG_TAG, "LndHub certificate settings migration failed");
                 throw new RuntimeException(e);
             }
         }

@@ -316,6 +316,33 @@ public class BackendConfigsManager {
     }
 
     /**
+     * In LndHub configs with a settings version below 28 the certificate settings are no user choice, as they are neither visible nor applied:
+     * - A disabled certificate verification is just the default of configs created from a connect string. Applying it would silently turn off the verification.
+     * - A server certificate belongs to another node, for example if a LND config got overwritten by scanning a LndHub connect string. Applying it would break the connection.
+     * This sets the defaults for all LndHub connections. The changes still have to be saved using apply().
+     *
+     * @return true if at least one connection was changed
+     */
+    public boolean resetCertificateSettingsOfLndHubConfigs() {
+        int changed = 0;
+        for (BackendConfig config : getAllBackendConfigs(false)) {
+            if (config.getBackendType() != BackendConfig.BackendType.LND_HUB)
+                continue;
+            // The stored host is relevant here, not the debug host override.
+            boolean verify = !RemoteConnectUtil.isTorHostAddress(config.getHost());
+            if (config.getVerifyCertificate() != verify || config.getServerCert() != null) {
+                config.setVerifyCertificate(verify);
+                config.setServerCert(null);
+                updateBackendConfig(config);
+                changed++;
+            }
+        }
+        if (changed > 0)
+            BBLog.i(LOG_TAG, "Reset the certificate settings of " + changed + " LndHub connection(s).");
+        return changed > 0;
+    }
+
+    /**
      * Saves the current state of BackendConfigs encrypted to default shared preferences.
      * Always use this after you have changed anything on the configurations.
      *

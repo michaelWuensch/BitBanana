@@ -180,4 +180,15 @@ public class CertificateUtil {
         CertificateFactory cf = CertificateFactory.getInstance("X.509");
         return cf.generateCertificate(inputStream);
     }
+
+    /**
+     * @param base64DER The data as Base64 DER string, which is how certificates are stored in the backend configs.
+     */
+    public static boolean isCertificate(String base64DER) {
+        try {
+            return certificateFromDER(BaseEncoding.base64().decode(base64DER)) != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 }
