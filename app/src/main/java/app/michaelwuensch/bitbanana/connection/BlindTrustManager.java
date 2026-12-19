@@ -12,7 +12,7 @@ import javax.net.ssl.X509TrustManager;
 public class BlindTrustManager implements X509TrustManager {
 
     public X509Certificate[] getAcceptedIssuers() {
-        return null;
+        return new X509Certificate[0];
     }
 
     public void checkClientTrusted(X509Certificate[] chain, String authType)

@@ -37,7 +37,7 @@ public class TorClearnetCertificateVerificationMigrationTest {
                 config("onionUpperCase", "LND_GRPC", "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUV.ONION", true, false),
                 // Without Tor the user deliberately disabled the verification
                 config("clearnet", "LND_GRPC", "node.example.com", false, false),
-                // LndHub and NWC do not use this setting
+                // LndHub has its own migration, NWC does not use this setting
                 config("lndhub", "LND_HUB", "https://lndhub.example.com/", true, false),
                 config("nwc", "NOSTR_WALLET_CONNECT", "", true, false));
 

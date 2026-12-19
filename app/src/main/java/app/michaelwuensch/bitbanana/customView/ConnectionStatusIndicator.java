@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat;
 
 import app.michaelwuensch.bitbanana.R;
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfig;
+import app.michaelwuensch.bitbanana.backends.BackendTrustManager;
 
 public class ConnectionStatusIndicator extends ConstraintLayout {
 
@@ -76,7 +77,7 @@ public class ConnectionStatusIndicator extends ConstraintLayout {
             topMarginInDp = 0;
             bottomMarginInDp = 3;
             mStatusIcon.setImageResource(R.drawable.tor_icon);
-        } else if (backendConfig.getVerifyCertificate()) {
+        } else if (!BackendTrustManager.isAnyCertificateTrusted(backendConfig) && !backendConfig.isCleartextHost()) {
             paddingInDp = 6;
             topMarginInDp = 0;
             bottomMarginInDp = 1;

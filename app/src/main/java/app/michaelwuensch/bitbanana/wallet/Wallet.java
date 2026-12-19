@@ -13,9 +13,13 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLPeerUnverifiedException;
+
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfig;
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfigsManager;
 import app.michaelwuensch.bitbanana.backends.BackendManager;
+import app.michaelwuensch.bitbanana.backends.BackendTrustManager;
 import app.michaelwuensch.bitbanana.backends.lnd.LndBackend;
 import app.michaelwuensch.bitbanana.backends.lnd.connection.LndConnection;
 import app.michaelwuensch.bitbanana.connection.CleartextInterceptor;
@@ -143,9 +147,28 @@ public class Wallet {
                     BBLog.e(LOG_TAG, "Exception authenticating for LndHub instance: " + throwable.getMessage());
                     if (CleartextInterceptor.isCleartextRefused(throwable))
                         broadcastConnectionTestResult(false, ConnectionTestListener.ERROR_UNENCRYPTED_CONNECTION);
+                    else if (throwable instanceof SSLException)
+                        handleLndHubTlsError((SSLException) throwable);
                     else
                         broadcastConnectionTestResult(false, ConnectionTestListener.ERROR_AUTHENTICATION_TOKEN);
                 }));
+    }
+
+    private void handleLndHubTlsError(SSLException exception) {
+        if (BackendTrustManager.isCertificateRejected(exception)) {
+            // This is the case if:
+            // - The certificate is self-signed and neither provided in the connection settings, nor is the verification turned off.
+            // - Another certificate than the provided one is used.
+            broadcastConnectionTestResult(false, ConnectionTestListener.ERROR_CERTIFICATE_NOT_TRUSTED);
+        } else if (exception instanceof SSLPeerUnverifiedException) {
+            // This is the case if:
+            // - The certificate is trusted, but was issued for another hostname.
+            broadcastConnectionTestResult(false, ConnectionTestListener.ERROR_HOST_VERIFICATION);
+        } else {
+            // The TLS handshake failed for a reason other than the certificate, for example because the port does not use TLS.
+            // Print what gets returned directly, always english.
+            broadcastConnectionTestResult(String.valueOf(exception.getMessage()));
+        }
     }
 
     public void checkIfLndIsLocked() {
@@ -402,6 +425,10 @@ public class Wallet {
     }
 
     private void errorHandling(Throwable throwable) {
+        if (BackendManager.getCurrentBackendType() == BackendConfig.BackendType.LND_HUB && throwable instanceof SSLException) {
+            handleLndHubTlsError((SSLException) throwable);
+            return;
+        }
         if (throwable.getMessage().toLowerCase().contains("unavailable") && !throwable.getMessage().toLowerCase().contains(".onion")) {
             BBLog.e(LOG_TAG, "Service unavailable");
             if (throwable.getCause() != null) {

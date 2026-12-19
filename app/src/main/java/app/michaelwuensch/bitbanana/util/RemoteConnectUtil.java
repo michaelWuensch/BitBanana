@@ -316,6 +316,14 @@ public class RemoteConnectUtil {
                             break;
                         case LND_HUB_CONNECT:
                             backendConfig.setBackendType(config.getBackendType());
+                            // The certificate settings were made for a specific host. They must not be applied to another one.
+                            if (!config.getHost().equals(backendConfig.getHost())) {
+                                backendConfig.setServerCert(config.getServerCert());
+                                backendConfig.setVerifyCertificate(config.getVerifyCertificate());
+                            }
+                            // Only enable Tor automatically (Tor hidden service), never disable it, as this is a user choice.
+                            if (config.getUseTor())
+                                backendConfig.setUseTor(true);
                             backendConfig.setHost(config.getHost());
                             backendConfig.setUser(config.getUser());
                             backendConfig.setPassword(config.getPassword());
@@ -356,9 +364,16 @@ public class RemoteConnectUtil {
         }
     }
 
+    /**
+     * @param Host A hostname or a URL. LndHub configs store the URL of the service as host.
+     */
     public static boolean isTorHostAddress(String Host) {
         if (Host == null) {
             return false;
+        }
+        if (Host.contains("://")) {
+            HttpUrl url = HttpUrl.parse(Host);
+            return url != null && isTorHostAddress(url.host());
         }
         return Host.toLowerCase().endsWith(".onion");
     }

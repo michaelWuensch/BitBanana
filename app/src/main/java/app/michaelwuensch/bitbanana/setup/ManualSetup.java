@@ -37,6 +37,7 @@ import app.michaelwuensch.bitbanana.customView.BBPasswordInputFieldView;
 import app.michaelwuensch.bitbanana.home.HomeActivity;
 import app.michaelwuensch.bitbanana.listViews.backendConfigs.ManageBackendConfigsActivity;
 import app.michaelwuensch.bitbanana.util.AppLockUtil;
+import app.michaelwuensch.bitbanana.util.CertificateUtil;
 import app.michaelwuensch.bitbanana.util.FeatureManager;
 import app.michaelwuensch.bitbanana.util.HelpDialogUtil;
 import app.michaelwuensch.bitbanana.util.HexUtil;
@@ -167,14 +168,14 @@ public class ManualSetup extends BaseAppCompatActivity {
                         mEtHost.setVisibility(View.VISIBLE);
                         mEtPort.setVisibility(View.GONE);
                         mEtAuthenticationToken.setVisibility(View.GONE);
-                        mEtServerCertificate.setVisibility(View.GONE);
+                        mEtServerCertificate.setVisibility(View.VISIBLE);
                         mEtClientCertificate.setVisibility(View.GONE);
                         mEtClientKey.setVisibility(View.GONE);
                         mEtUser.setVisibility(View.VISIBLE);
                         mEtPassword.setVisibility(View.VISIBLE);
                         mVpnAutomationLayout.setVisibility(View.VISIBLE);
                         mSwTor.setVisibility(View.VISIBLE);
-                        mVerifyCertVisibilityLayout.setVisibility(View.GONE);
+                        mVerifyCertVisibilityLayout.setVisibility(View.VISIBLE);
                         mPreviousSpinnerPosition = 2;
                         break;
                     case 3:
@@ -483,6 +484,11 @@ public class ManualSetup extends BaseAppCompatActivity {
             }
             if ((mEtPassword.getData() == null || mEtPassword.getData().isEmpty())) {
                 showError(getString(R.string.error_input_field_empty, getString(R.string.password)), RefConstants.ERROR_DURATION_SHORT);
+                return;
+            }
+            // The certificate is optional, but an unusable one (e.g. entered with the wrong encoding selected) would silently be ignored.
+            if (!mEtServerCertificate.getEditText().getText().toString().isEmpty() && !CertificateUtil.isCertificate(mEtServerCertificate.getData())) {
+                showError(getString(R.string.error_input_invalid_data, getString(R.string.server_certificate)), RefConstants.ERROR_DURATION_SHORT);
                 return;
             }
         }

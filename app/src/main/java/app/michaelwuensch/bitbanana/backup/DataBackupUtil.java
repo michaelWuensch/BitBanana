@@ -166,7 +166,7 @@ public class DataBackupUtil {
     }
 
     public static boolean restoreBackup(String backup, int backupVersion) {
-        if (backupVersion <= 6) {
+        if (backupVersion <= 7) {
             DataBackup dataBackup = new Gson().fromJson(backup, DataBackup.class);
 
             // restore backend configs
@@ -376,6 +376,18 @@ public class DataBackupUtil {
             if (backupVersion < 6) {
                 // Backups up to version 5 were created by app versions that silently disabled the certificate verification for Tor connections to clearnet hosts.
                 if (BackendConfigsManager.getInstance().enableCertificateVerificationForTorClearnetConfigs()) {
+                    try {
+                        BackendConfigsManager.getInstance().apply();
+                    } catch (GeneralSecurityException | IOException e) {
+                        BBLog.printStackTrace(e);
+                    }
+                }
+            }
+
+            if (backupVersion < 7 && dataBackup.getBackendConfigs() != null && dataBackup.getBackendConfigs().length > 0) {
+                // In backups up to version 6 the certificate settings of LndHub connections are no user choice.
+                // If the backup does not contain connections, the existing ones stay in place and must not be changed.
+                if (BackendConfigsManager.getInstance().resetCertificateSettingsOfLndHubConfigs()) {
                     try {
                         BackendConfigsManager.getInstance().apply();
                     } catch (GeneralSecurityException | IOException e) {

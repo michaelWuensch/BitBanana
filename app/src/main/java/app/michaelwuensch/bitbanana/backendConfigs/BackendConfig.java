@@ -412,6 +412,13 @@ public class BackendConfig implements Comparable<BackendConfig> {
         return RemoteConnectUtil.isTorHostAddress(getHostWithOverride());
     }
 
+    /**
+     * Whether the connection uses unencrypted http. Only LndHub hosts are stored as URL and can therefore be http, all other backends always use TLS.
+     */
+    public boolean isCleartextHost() {
+        return getHostWithOverride() != null && getHostWithOverride().toLowerCase().startsWith("http://");
+    }
+
     public BackendConfig getCopy() {
         BackendConfig copy = new BackendConfig();
         copy.setId(getId());

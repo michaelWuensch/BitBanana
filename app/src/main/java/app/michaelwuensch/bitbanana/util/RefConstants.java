@@ -25,8 +25,9 @@ public class RefConstants {
     25: Added additional data to backup config: Network, VPNConfig. Changed values for backend (0.7.3)
     26: Changed certificate encoding from Base64Url to Base64 & macaroon to authenticationToken (0.7.6)
     27: Enabled certificate verification for Tor connections to clearnet hosts. Biometric unlock is disabled by default for new installations, existing installations keep the previous default
+    28: LndHub connections use the certificate settings (verification and server certificate). They get reset to the defaults for existing LndHub connections
     */
-    public static final int CURRENT_SETTINGS_VERSION = 27;
+    public static final int CURRENT_SETTINGS_VERSION = 28;
 
     // If any changes are done here, CURRENT_SETTINGS_VERSION has to be updated.
 
@@ -56,8 +57,9 @@ public class RefConstants {
     4: Added app settings to data backup. (Everything except PIN, StealthMode & language) (0.8.8)
     5: Fixed integers not being restored, added walletId to configs. (0.9.7)
     6: Same content as 5. New authenticated encryption (PBKDF2-HMAC-SHA256 + AES-256-GCM), the file header is authenticated as well.
+    7: Same content as 6. The certificate settings of LndHub connections are a user choice.
     */
-    public static final int DATA_BACKUP_VERSION = 6;
+    public static final int DATA_BACKUP_VERSION = 7;
     public static final int DATA_BACKUP_LAST_SUPPORTED_VERSION = 0;
     // First backup version that uses the authenticated encryption. All versions before use the legacy encryption.
     public static final int DATA_BACKUP_FIRST_AUTHENTICATED_ENCRYPTION_VERSION = 6;
