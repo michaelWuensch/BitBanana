@@ -8,10 +8,12 @@ import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
+import java.util.Objects;
 
 import app.michaelwuensch.bitbanana.R;
 import app.michaelwuensch.bitbanana.backendConfigs.BackendConfig;
@@ -300,16 +302,12 @@ public class RemoteConnectUtil {
                             backendConfig.setVerifyCertificate(config.getVerifyCertificate());
                             break;
                         case LND_CONNECT:
-                            backendConfig.setBackendType(config.getBackendType());
-                            backendConfig.setHost(config.getHost());
-                            backendConfig.setPort(port);
+                            updateTarget(backendConfig, config, port);
                             backendConfig.setServerCert(config.getServerCert());
                             backendConfig.setAuthenticationToken(config.getAuthenticationToken());
                             break;
                         case CLN_GRPC:
-                            backendConfig.setBackendType(config.getBackendType());
-                            backendConfig.setHost(config.getHost());
-                            backendConfig.setPort(port);
+                            updateTarget(backendConfig, config, port);
                             backendConfig.setServerCert(config.getServerCert());
                             backendConfig.setClientCert(config.getClientCert());
                             backendConfig.setClientKey(config.getClientKey());
@@ -323,9 +321,7 @@ public class RemoteConnectUtil {
                             backendConfig.setTempRefreshToken(null);
                             break;
                         case BTC_PAY_DATA:
-                            backendConfig.setBackendType(config.getBackendType());
-                            backendConfig.setHost(config.getHost());
-                            backendConfig.setPort(port);
+                            updateTarget(backendConfig, config, port);
                             backendConfig.setAuthenticationToken(config.getAuthenticationToken());
                             break;
                         case NOSTR_WALLET_CONNECT:
@@ -354,6 +350,26 @@ public class RemoteConnectUtil {
             BBLog.printStackTrace(e);
             listener.onError(e.getMessage(), RefConstants.ERROR_DURATION_SHORT);
         }
+    }
+
+    /**
+     * Points an existing config to the node from scanned connect data and updates the Tor and certificate settings accordingly.
+     */
+    @VisibleForTesting
+    static void updateTarget(BackendConfig existingConfig, BackendConfig scannedConfig, int port) {
+        // Turning off the verification and providing a certificate are choices made for a specific node. They must not be applied to another one.
+        boolean isSameNode = existingConfig.getBackendType() == scannedConfig.getBackendType() && Objects.equals(existingConfig.getHost(), scannedConfig.getHost());
+        if (!isSameNode) {
+            existingConfig.setVerifyCertificate(scannedConfig.getVerifyCertificate());
+            existingConfig.setServerCert(scannedConfig.getServerCert());
+        }
+        // Only enable Tor automatically (Tor hidden service), never disable it, as this is a user choice.
+        if (scannedConfig.getUseTor())
+            existingConfig.setUseTor(true);
+
+        existingConfig.setBackendType(scannedConfig.getBackendType());
+        existingConfig.setHost(scannedConfig.getHost());
+        existingConfig.setPort(port);
     }
 
     public static boolean isTorHostAddress(String Host) {
